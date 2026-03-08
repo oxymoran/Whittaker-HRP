@@ -1,0 +1,573 @@
+# Project WHITTAKER-HRP: Scalar Potential Reformulation of Vacuum-Origin Inertia
+
+## Mission Statement
+
+Reformulate the Haisch-Rueda-Puthoff (HRP) vacuum inertia framework using Whittaker’s scalar potential decomposition. The goal is to determine whether expressing the zero-point field in its scalar/longitudinal basis (a) resolves the form factor problem that limits mass prediction, (b) provides a gravity mechanism that doesn’t violate the equivalence principle, and (c) sharpens the MOND acceleration prediction.
+
+-----
+
+## Lessons Learned from Previous Projects
+
+### From the HRP Project (This Workspace)
+
+- Computational verification at every step prevented major errors
+- Honest falsification (gravity model) kept the project on solid ground
+- The self-consistent mass and MOND results are genuine and worth building on
+- The form factor problem is the central obstacle — a different mathematical basis might reframe it
+
+### From the Previous Whittaker Project (Other Workspace)
+
+- LLM hallucinations compounded over long derivation chains
+- Symbolic results without numerical verification drifted from reality
+- The physics foundation was sound but implementation lost integrity
+
+### Core Principle for This Project
+
+**Every symbolic result must be numerically verified before it is used in any subsequent derivation. No exceptions.**
+
+-----
+
+## Verification Framework
+
+Before detailing the phases, we define the verification infrastructure that applies to ALL work.
+
+### V1 — Roundtrip Tests
+
+Every decomposition must be invertible. If we decompose an EM field into scalar potentials, we must reconstruct the original field from those potentials and verify numerical equality.
+
+```
+Test: |F_original − F_reconstructed| / |F_original| < 10⁻¹⁰
+```
+
+If this fails, the decomposition code is wrong. Full stop. Do not proceed.
+
+### V2 — Known-Answer Tests (KATs)
+
+Before computing anything new, every module must reproduce at least three known textbook results. These are selected to exercise the same code paths that novel computations will use.
+
+Examples:
+
+- Whittaker decomposition of a Coulomb field → must recover the Coulomb potential
+- Scalar potential of a plane wave → must recover E and B fields with correct polarization
+- Casimir effect from modified mode spectrum → must match known Casimir force formula
+
+### V3 — Dimensional Analysis Validator
+
+Every equation computed symbolically is passed through an automated dimensional analysis check. If the dimensions of the left side don’t match the right side, the computation is rejected automatically. This catches the most common class of symbolic errors (missing factors of c, ℏ, etc.).
+
+### V4 — Cross-Basis Consistency
+
+Any physical observable (force, energy, mass) computed in the scalar potential basis must agree with the same observable computed in the standard transverse EM basis. The two representations are mathematically equivalent — if they give different answers, there’s an error.
+
+```
+Test: |Observable_scalar − Observable_transverse| / |Observable_transverse| < 10⁻⁸
+```
+
+### V5 — Checkpoint Reviews
+
+At the end of each notebook, before proceeding to the next, we produce a summary document listing:
+
+1. What was computed
+1. What verification tests were run and their results
+1. What known values were reproduced
+1. What assumptions were made
+1. What could go wrong in subsequent steps
+
+This is reviewed before the next phase begins. If any verification test failed or was skipped, that notebook is flagged and the issue must be resolved before continuing.
+
+### V6 — Regression Test Suite
+
+Every verified result is added to a permanent test suite. Before any new notebook runs, the full regression suite executes. If a code change breaks a previously verified result, development stops until the regression is fixed. This prevents the compounding error problem that killed the previous project.
+
+### V7 — Sanity Check Document
+
+A living document (`SANITY_CHECKS.md`) that lists:
+
+- Every physical constant used and its source
+- Every formula derived and the notebook where it was verified
+- Every known result that the codebase reproduces
+- Every assumption that hasn’t been verified
+- Every place where we’re in genuinely new territory (flagged in red)
+
+This document is the single source of truth for what we actually know vs. what we think we know.
+
+### V8 — Adversarial Spot Checks
+
+At random points during development, deliberately introduce a known error (wrong sign, missing factor of 2, swapped indices) into an intermediate result and verify that downstream computations catch it. If they don’t, the verification chain has a gap that must be closed before proceeding.
+
+### V9 — Literature Cross-Reference
+
+For any result that has been computed by others (even approximately), compare our value against the published one. Disagreements must be investigated — either we’re wrong, they’re wrong, or different assumptions were used. Document which.
+
+### V10 — LLM Hallucination Flags
+
+Specific patterns that indicate the LLM may be hallucinating:
+
+- A derivation that “works out perfectly” on the first try with no numerical surprises
+- An intermediate result that can’t be checked against anything known
+- A claim that a well-known problem has been “solved” without extraordinary evidence
+- Any formula containing unusual numerical coefficients (like 1/216π³) that hasn’t been independently derived
+
+When flagged, the result must be rederived from scratch using a different approach. If both approaches agree, confidence increases. If they disagree, the result is suspect until resolved.
+
+-----
+
+## Technical Stack
+
+|Component            |Tool                |Purpose                                    |
+|---------------------|--------------------|-------------------------------------------|
+|Symbolic math        |SymPy               |Scalar potential algebra, decompositions   |
+|Numerical computation|NumPy, SciPy        |Field evaluation, integration, verification|
+|Visualization        |Matplotlib          |Field plots, decomposition visualization   |
+|Testing              |pytest              |Regression suite, roundtrip tests, KATs    |
+|Dimensional analysis |Custom (SymPy-based)|Automated unit checking                    |
+|Documentation        |Markdown            |Sanity checks, checkpoint reviews          |
+
+-----
+
+## Repository Structure
+
+```
+whittaker_hrp/
+├── README.md
+├── SANITY_CHECKS.md               # Living verification document
+├── requirements.txt
+├── src/
+│   ├── __init__.py
+│   ├── constants.py                # Physical constants with sources
+│   ├── dimensions.py               # Dimensional analysis validator
+│   ├── whittaker_decomp.py         # Core Whittaker decomposition
+│   ├── whittaker_recompose.py      # Inverse: scalar potentials → EM fields
+│   ├── zpf_scalar.py               # ZPF in scalar potential basis
+│   ├── zpf_transverse.py           # ZPF in standard transverse basis (from HRP project)
+│   ├── lorentz_scalar.py           # Lorentz force from scalar potentials
+│   ├── frame_transforms.py         # Rindler/Lorentz transforms for scalar potentials
+│   ├── inertia_scalar.py           # Inertial mass from scalar vacuum interaction
+│   ├── gravity_scalar.py           # Gravity attempt in scalar basis
+│   └── mond_scalar.py              # MOND derivation in scalar basis
+├── notebooks/
+│   ├── 00_verification_framework.py
+│   ├── 01_whittaker_1903.py
+│   ├── 02_whittaker_1904.py
+│   ├── ...
+│   └── 14_paper_draft.py
+├── tests/
+│   ├── test_constants.py
+│   ├── test_dimensions.py
+│   ├── test_whittaker_roundtrip.py
+│   ├── test_known_answers.py
+│   ├── test_cross_basis.py
+│   └── test_regression.py
+└── docs/
+    ├── checkpoint_reviews/
+    │   ├── phase0_review.md
+    │   ├── phase1_review.md
+    │   └── ...
+    ├── derivation_notes.md
+    └── assumptions_registry.md
+```
+
+-----
+
+## Phase 0: Foundation and Verification Infrastructure (Weeks 1-2)
+
+### 0.1 — Constants, Units, and Dimensional Analysis
+
+- Port physical constants module from HRP project
+- Build dimensional analysis validator that automatically checks every symbolic equation
+- Every constant must have a cited source (CODATA, PDG, etc.)
+- **Test:** Verify 20+ known physical relationships (E = mc², λ_C = ℏ/mc, etc.)
+- **Deliverable:** `constants.py`, `dimensions.py`, `test_constants.py`, `test_dimensions.py`
+
+### 0.2 — Transverse EM Baseline (Port from HRP)
+
+- Import the validated ZPF and Lorentz force modules from the HRP project
+- Run the full HRP regression suite to confirm everything still works
+- This is our “ground truth” — all scalar-basis results must agree with these
+- **Test:** Reproduce all Phase 0 and Phase 1 results from the HRP project
+- **Deliverable:** `zpf_transverse.py`, passing HRP regression tests
+
+### 0.3 — Verification Framework Setup
+
+- Implement roundtrip test infrastructure
+- Implement cross-basis comparison framework
+- Create `SANITY_CHECKS.md` template
+- Set up regression test runner
+- **Deliverable:** `test_whittaker_roundtrip.py`, `test_cross_basis.py`, `SANITY_CHECKS.md`
+
+**Checkpoint Review 0:** All infrastructure validated. Regression suite passing. Ready for Whittaker implementation.
+
+-----
+
+## Phase 1: Whittaker Decomposition — Reproducing Known Results (Weeks 3-5)
+
+**Goal:** Implement Whittaker’s 1903 and 1904 results and verify them exhaustively against known physics. We do NOT touch the ZPF or inertia in this phase. This is pure classical electrodynamics.
+
+### 1.1 — Whittaker 1903: Scalar Potential as Longitudinal Waves
+
+**The theorem:** Any time-independent scalar potential φ(r) satisfying ∇²φ = 0 can be expressed as a superposition of plane waves propagating in all directions:
+
+φ(r) = (1/4π²) ∫∫ f(α, β; x sinα cosβ + y sinα sinβ + z cosα) sinα dα dβ
+
+where f represents bidirectional wave functions along each direction (α, β).
+
+Implementation:
+
+- Code the decomposition for known potentials (Coulomb, dipole, quadrupole)
+- Compute the scalar wave decomposition of each
+- Reconstruct the original potential from the waves
+- **Roundtrip test:** |φ_original − φ_reconstructed| / |φ_original| < 10⁻¹⁰ at 1000 random points
+- **KAT 1:** Coulomb potential → decompose → reconstruct → compare
+- **KAT 2:** Dipole potential → decompose → reconstruct → compare
+- **KAT 3:** Verify the decomposition obeys Laplace’s equation term by term
+
+**Deliverable:** Notebook `01_whittaker_1903.ipynb`, `whittaker_decomp.py` (static part)
+
+### 1.2 — Whittaker 1904: EM Fields from Two Scalar Potentials
+
+**The theorem:** The complete electromagnetic field (all 6 components: 3 of E, 3 of B) produced by any system of moving charges can be expressed through two scalar potential functions F and G, rather than the usual four-potential (φ, Ax, Ay, Az).
+
+The E and B fields are obtained from F and G through specific differential operators.
+
+Implementation:
+
+- Code the F, G → E, B transformation
+- Code the inverse: E, B → F, G
+- Test on known EM field configurations:
+  - **KAT 4:** Plane wave → decompose into F, G → reconstruct E, B → compare (roundtrip)
+  - **KAT 5:** Radiation from oscillating dipole → decompose → reconstruct → compare
+  - **KAT 6:** Superposition of waves → decompose → reconstruct → compare
+  - **KAT 7:** Verify that F and G satisfy the wave equation individually
+- **Cross-check:** The standard four-potential (φ, A) representation and the Whittaker (F, G) representation must give identical E and B fields for every test case
+
+**Deliverable:** Notebook `02_whittaker_1904.ipynb`, `whittaker_decomp.py` (dynamic part), `whittaker_recompose.py`
+
+### 1.3 — Energy and Momentum in the Scalar Basis
+
+The energy density and Poynting vector of the EM field have standard expressions in terms of E and B. Derive the equivalent expressions in terms of F and G.
+
+- Compute EM energy density u = (ε₀/2)E² + (1/2μ₀)B² in terms of F, G
+- Compute Poynting vector S = E × B / μ₀ in terms of F, G
+- **Roundtrip test:** Energy computed from E, B must equal energy computed from F, G to machine precision
+- **KAT 8:** Total energy of a plane wave in both representations
+- **KAT 9:** Total energy of a cavity mode in both representations
+- **KAT 10:** Poynting vector of a plane wave in both representations
+
+**Deliverable:** Notebook `03_scalar_energy_momentum.ipynb`
+
+### 1.4 — Lorentz Force in the Scalar Basis
+
+The Lorentz force F = q(E + v × B) drives all of the HRP physics. Express this in terms of F, G and their derivatives.
+
+- Derive the force law in terms of scalar potentials
+- Verify numerically against standard Lorentz force for test configurations
+- **KAT 11:** Force on a stationary charge in a Coulomb field (both bases)
+- **KAT 12:** Force on a moving charge in a plane wave (both bases)
+- **KAT 13:** Force on an accelerating charge in a superposition of waves (both bases)
+- **Cross-basis test:** Force computed from F, G must equal force computed from E, B
+
+**Deliverable:** Notebook `04_scalar_lorentz_force.ipynb`, `lorentz_scalar.py`
+
+**Checkpoint Review 1:** All Whittaker decompositions verified. All roundtrip tests passing. All cross-basis tests passing. 13+ KATs confirmed. Ready to apply to ZPF.
+
+-----
+
+## Phase 2: ZPF in the Scalar Basis (Weeks 6-8)
+
+**Goal:** Express the quantum vacuum zero-point field using Whittaker’s scalar potentials. This is where we enter partially new territory — the ZPF has been extensively studied in the transverse basis but not in the scalar basis.
+
+### 2.1 — ZPF Spectral Decomposition into F, G
+
+The ZPF is a superposition of plane waves with spectral density ρ(ω) = ℏω³/(2π²c³). Each transverse plane wave decomposes into a pair of Whittaker scalar potential waves.
+
+- Decompose the full stochastic ZPF into its F, G representation
+- Compute the spectral density of each scalar potential function
+- **Roundtrip test:** ZPF energy density computed from F, G must equal ℏω³/(2π²c³) integrated over frequency
+- **Cross-basis test:** Generate ZPF in transverse basis, decompose into scalar basis, recompose to transverse, verify equality
+- **KAT 14:** ZPF energy density in scalar basis matches known value
+- **KAT 15:** ZPF is isotropic in scalar basis (zero average, symmetric fluctuations)
+- **KAT 16:** Lorentz invariance of scalar ZPF spectrum (boost and compare)
+
+**Deliverable:** Notebook `05_zpf_scalar_decomp.ipynb`, `zpf_scalar.py`
+
+### 2.2 — Scalar ZPF Under Acceleration
+
+When a particle accelerates, the transverse ZPF acquires a directional asymmetry. What does this asymmetry look like in the scalar basis?
+
+- Transform the scalar ZPF to a Rindler (uniformly accelerating) frame
+- Compute the asymmetry in F and G separately
+- **Cross-basis test:** The net force computed from the asymmetric scalar ZPF must match the force from the asymmetric transverse ZPF (this is the critical check — if they disagree, something is wrong)
+- **KAT 17:** At a = 10²⁰ m/s², reproduce the forward/backward asymmetry ratio of 1.020 from Phase 1 of HRP project
+- **New investigation:** Does the scalar decomposition reveal structure in the asymmetry that isn’t visible in the transverse representation? (e.g., does F contribute differently from G?)
+
+**Deliverable:** Notebook `06_scalar_zpf_acceleration.ipynb`
+
+### 2.3 — Physical Interpretation of F and G
+
+This is a theoretical notebook, not primarily computational. But every interpretation must be checked against numerics.
+
+- What do the two Whittaker potentials physically represent?
+- In the HRP transverse picture, inertia comes from radiation pressure asymmetry. In the scalar picture, what is the mechanism?
+- Is there a natural split where F mediates one aspect of vacuum interaction and G mediates another?
+- **Connection to Aharonov-Bohm:** Whittaker’s scalar potentials anticipated the Aharonov-Bohm effect by ~55 years. The AB effect shows that potentials have physical reality beyond just generating E and B fields. Does this matter for vacuum-origin inertia?
+
+**Deliverable:** Notebook `07_scalar_interpretation.ipynb`, updated `SANITY_CHECKS.md`
+
+**Checkpoint Review 2:** ZPF successfully represented in scalar basis. All cross-basis tests passing. Physical interpretation documented. Ready for inertia rederivation.
+
+-----
+
+## Phase 3: Inertia in the Scalar Basis (Weeks 9-12)
+
+**Goal:** Rederive the HRP inertia result using scalar potentials and determine whether the form factor problem changes.
+
+### 3.1 — Inertial Mass from Scalar Vacuum Interaction
+
+Rederive the inertial mass formula in the scalar potential basis:
+
+- Compute the net force on an accelerating charged particle from the scalar ZPF
+- Extract the mass as the coupling constant (F/a ratio)
+- **Cross-basis test:** The derived mass must equal the HRP mass from the transverse derivation. If it doesn’t, there’s an error. If it does, we confirm equivalence and look for structural differences.
+- **KAT 18:** F/a linearity in scalar basis (must be 1.000000)
+- **KAT 19:** Mass scaling as q² in scalar basis
+
+**Deliverable:** Notebook `08_scalar_inertia.ipynb`, `inertia_scalar.py`
+
+### 3.2 — The Form Factor in the Scalar Basis (KEY INVESTIGATION)
+
+**This is the central question of the entire project.**
+
+In the transverse basis, the form factor describes how the particle’s charge distribution couples to EM waves at different frequencies. Mass is extremely sensitive to the form factor shape (Gaussian gives m_sc/m_e ≈ 0.16, softer forms give ~1).
+
+In the scalar basis:
+
+- What does the form factor look like? Is it the same function or does the scalar decomposition change its effective shape?
+- The scalar potentials F and G propagate longitudinally. A particle’s coupling to longitudinal waves may have a different spatial/frequency profile than its coupling to transverse waves.
+- **Key computation:** Derive the scalar-basis form factor for a Zitterbewegung electron and compare against the Gaussian form factor used in the transverse calculation.
+- **Key test:** Solve the self-consistent mass equation in the scalar basis. Does m_sc/m_e change from 0.16?
+- **If it does:** This could close or narrow the factor of ~6 gap.
+- **If it doesn’t:** The form factor problem is basis-independent (which is itself informative).
+
+**Deliverable:** Notebook `09_scalar_form_factor.ipynb`
+
+### 3.3 — Self-Consistent Mass in the Scalar Basis
+
+Full self-consistent mass calculation using scalar potentials:
+
+- Solve m = f(m) where the cutoff is set by the Compton wavelength in the scalar basis
+- Compare against HRP transverse result (m_sc/m_e ≈ 0.16)
+- **If different:** Investigate whether the scalar basis provides a more physical form factor
+- **If same:** Document basis independence as a robustness check
+- Apply all QED corrections in the scalar basis (should still be < 0.2% but verify)
+
+**Deliverable:** Notebook `10_scalar_self_consistent_mass.ipynb`
+
+### 3.4 — Scalar Potential Structure of the Electron
+
+**Speculative but potentially high-value.**
+
+In the transverse basis, the electron is modeled as a point charge (or small charge distribution) interacting with transverse EM waves. In the scalar basis, the electron itself has a scalar potential structure — its Coulomb field decomposes into Whittaker longitudinal waves (from the 1903 paper).
+
+- Compute the Whittaker decomposition of the electron’s own field
+- Does this internal scalar structure impose a natural form factor?
+- If the electron’s self-field in the scalar basis has a specific spectral shape, that shape IS the form factor — derived from the particle’s own properties, not assumed
+- **This could be the key insight:** The form factor might not be a free function but a consequence of the particle’s own scalar potential structure
+
+**Deliverable:** Notebook `11_electron_scalar_structure.ipynb`
+
+**Checkpoint Review 3:** Inertia rederived in scalar basis. Form factor comparison complete. Self-consistent mass recomputed. Decision point: did the scalar basis change anything for the mass prediction?
+
+-----
+
+## Phase 4: Gravity Attempt in the Scalar Basis (Weeks 13-15)
+
+**Goal:** Attempt a gravity derivation using scalar potentials that avoids the equivalence principle violation that killed the Puthoff model.
+
+### 4.1 — Why the Puthoff Model Failed (Analysis)
+
+Before trying anything new, understand precisely why the transverse-basis gravity model fails:
+
+- The gravitational scattering cross-section Σ/m ∝ q² because scattering is electromagnetic
+- This makes gravity charge-dependent, violating universality
+- **Key question:** In the scalar basis, is there a coupling mechanism that is mass-proportional rather than charge-proportional?
+
+**Deliverable:** Notebook `12_gravity_failure_analysis.ipynb`
+
+### 4.2 — Scalar Vacuum Modification by Mass
+
+In the Whittaker 1903 picture, gravitational and electrostatic potentials are both decomposable into longitudinal waves. The presence of mass modifies the scalar potential structure of the vacuum.
+
+- Compute how a massive particle (not just a charged particle) modifies the local scalar ZPF
+- Does mass couple to the scalar vacuum differently than charge does?
+- **Key test:** Compute the Eötvös parameter η for two different materials in the scalar model
+- **If η < 10⁻¹⁵:** The scalar model passes the equivalence principle test → proceed
+- **If η ~ 10⁻¹ or similar:** The scalar model has the same fatal flaw → document and stop
+
+This is an honest test. We do NOT proceed to gravitational force derivation unless the equivalence principle check passes.
+
+**Deliverable:** Notebook `13_scalar_gravity_attempt.ipynb`
+
+### 4.3 — Gravitational Force and G (CONDITIONAL)
+
+**Only proceed if 4.2 passes the equivalence principle test.**
+
+- Derive the attractive force between two masses from scalar vacuum modification
+- Compute the predicted gravitational constant G
+- Compare against measured G = 6.674 × 10⁻¹¹ N⋅m²/kg²
+- **If G comes out right:** Extraordinary result — verify exhaustively, check every assumption
+- **If G is wrong by orders of magnitude:** Document and analyze
+
+**Deliverable:** Notebook `14_gravitational_constant.ipynb` (conditional)
+
+**Checkpoint Review 4:** Gravity attempt completed or honestly abandoned. Equivalence principle either passes or fails. Clear documentation either way.
+
+-----
+
+## Phase 5: MOND Prediction in the Scalar Basis (Weeks 16-17)
+
+**Goal:** Sharpen the MOND prediction using the scalar framework.
+
+### 5.1 — Hubble-Scale Cutoff in the Scalar Basis
+
+- Recompute the low-frequency cutoff from the Hubble radius in the scalar potential representation
+- The physical argument is that scalar longitudinal waves with wavelength > R_H = c/H₀ cannot exist in the observable universe
+- **Cross-basis test:** Must still give a₀ ≈ cH₀/(2π) ≈ 1.1 × 10⁻¹⁰ m/s²
+- **New investigation:** Does the scalar decomposition change the numerical prefactor? The 2π in a₀ = cH₀/(2π) comes from the relationship between wavelength and frequency. In the scalar basis, where the fundamental modes are longitudinal, the mode counting might differ.
+- **If the prefactor changes:** Compare the new predicted a₀ against Milgrom’s value. Any improvement from the 10% agreement is significant.
+
+**Deliverable:** Notebook `15_scalar_mond.ipynb`
+
+### 5.2 — Modified Inertia Function
+
+MOND uses an interpolation function μ(a/a₀) that transitions between Newtonian (μ → 1) and deep-MOND (μ → a/a₀) regimes. The functional form of μ is empirical.
+
+- Derive the interpolation function from the scalar ZPF mode counting
+- Compare against the two most commonly used empirical forms (standard and simple)
+- **This has never been done.** If the scalar vacuum framework predicts a specific μ(x), that’s a testable prediction.
+
+**Deliverable:** Notebook `16_interpolation_function.ipynb`
+
+### 5.3 — Galaxy Rotation Curves
+
+- Use the derived a₀ and μ(x) to predict rotation curves for well-measured galaxies
+- Compare against observed data (published rotation curve datasets)
+- Compare against standard MOND predictions (which use fitted a₀)
+- **Our a₀ is predicted, not fitted.** Any agreement with data is a genuine prediction.
+
+**Deliverable:** Notebook `17_rotation_curves.ipynb`
+
+**Checkpoint Review 5:** MOND prediction sharpened or basis independence confirmed. Interpolation function derived or shown to be basis-independent. Galaxy rotation comparison complete.
+
+-----
+
+## Phase 6: Synthesis and Paper (Weeks 18-19)
+
+### 6.1 — Combined Results Assessment
+
+- What did the scalar basis change? (mass prediction, gravity, MOND)
+- What stayed the same? (confirms robustness)
+- What new physics emerged from the scalar perspective?
+- What remains unsolved?
+
+**Deliverable:** Notebook `18_synthesis.ipynb`
+
+### 6.2 — Paper Draft
+
+- Incorporate scalar-basis results into the existing paper draft
+- If gravity works in the scalar basis, this becomes the headline
+- If form factor problem changes, update mass prediction section
+- If MOND prediction sharpens, update that section
+
+**Deliverable:** `paper_draft_v2.md`
+
+-----
+
+## Decision Tree
+
+```
+Phase 1: Do Whittaker decompositions work correctly?
+  ├── NO → Fix implementation (do not proceed)
+  └── YES → Phase 2
+
+Phase 2: Does ZPF work in scalar basis?
+  ├── NO (cross-basis tests fail) → Fix or abandon
+  └── YES → Phase 3
+
+Phase 3: Does scalar basis change the form factor / mass prediction?
+  ├── YES, mass prediction improves → Major result, document carefully
+  ├── YES, mass prediction worsens → Investigate why, document
+  └── NO, same as transverse → Basis independence confirmed, proceed
+
+Phase 4: Does scalar gravity pass equivalence principle?
+  ├── YES (η < 10⁻¹⁵) → Compute G, continue
+  ├── NO but better than transverse → Document improvement, analyze
+  └── NO, same failure → Document, abandon gravity thread (again)
+
+Phase 5: Does scalar basis change MOND prediction?
+  ├── YES, agreement improves → Strongest result of the project
+  ├── YES, agreement worsens → Investigate, document
+  └── NO, same 10% agreement → Still a good result, basis independence confirmed
+```
+
+-----
+
+## Risk Register
+
+|Risk                                              |Impact  |Mitigation                                                                                                                       |
+|--------------------------------------------------|--------|---------------------------------------------------------------------------------------------------------------------------------|
+|Whittaker decomposition implementation errors     |Critical|13+ KATs, roundtrip tests at every step                                                                                          |
+|LLM hallucination in symbolic derivations         |Critical|Numerical verification of every formula, adversarial spot checks, dual-approach derivation                                       |
+|Scalar basis changes nothing (basis independence) |Medium  |Still a valid result — confirms HRP is robust. Publish as independent validation.                                                |
+|Scalar gravity has same EP violation              |Medium  |Expected based on Puthoff failure. Drop gravity thread cleanly.                                                                  |
+|Compounding errors over long derivation chains    |High    |Regression suite runs before every notebook. Break chains into independently verifiable steps.                                   |
+|Misinterpreting Whittaker’s original mathematics  |Medium  |Cross-reference against Ruse (1937), who provided rigorous mathematical treatment of Whittaker’s potentials                      |
+|Form factor problem is genuinely basis-independent|Medium  |This would mean the form factor is a physical property of the electron, not an artifact of representation. Document as a finding.|
+
+-----
+
+## Success Criteria
+
+**Minimum viable outcome:** Whittaker decomposition validated, ZPF expressed in scalar basis, inertia rederived and confirmed basis-independent. Clear documentation of what the scalar perspective reveals.
+
+**Target outcome:** The scalar basis either (a) changes the form factor in a way that improves the mass prediction, or (b) enables a gravity mechanism that passes the equivalence principle, or (c) sharpens the MOND prediction beyond 10%.
+
+**Stretch outcome:** All three targets achieved. Parameter-free electron mass, equivalence-principle-respecting gravity, and improved MOND prediction, all from the scalar vacuum framework.
+
+-----
+
+## Prioritized Execution Order
+
+If time is limited, focus in this order:
+
+1. **Phase 0-1:** Verification framework and Whittaker validation (non-negotiable foundation)
+1. **Phase 2:** ZPF in scalar basis (required for everything else)
+1. **Phase 3.2 + 3.4:** Form factor investigation (highest potential for new physics — the electron’s own scalar structure might determine its form factor)
+1. **Phase 5.1:** MOND in scalar basis (builds on strongest HRP result)
+1. **Phase 4.2:** Gravity EP test (high reward if it passes, quick to determine if it doesn’t)
+1. **Everything else:** Valuable but lower priority
+
+-----
+
+## Appendix: Key Whittaker Equations to Implement
+
+### Whittaker 1903 — Static Potential Decomposition
+
+Any solution of ∇²φ = 0 can be written:
+
+φ(x, y, z) = ∫₀²π ∫₀π f(x sinα cosβ + y sinα sinβ + z cosα, α, β) sinα dα dβ
+
+where f represents waves propagating along direction (α, β). This decomposes a static field into propagating components — the precursor to the virtual photon picture.
+
+### Whittaker 1904 — EM Field from Two Scalars
+
+The electromagnetic field of any system of electrons can be written in terms of two scalar functions F and G such that:
+
+E and B are obtained from F and G via specific differential operations (detailed formulas to be implemented from the original paper and Ruse 1937).
+
+The key property: F and G each individually satisfy the wave equation, and they propagate longitudinally (parallel to the propagation direction), not transversely. The transverse EM field emerges from the interference of these longitudinal modes.
+
+### Key Reference for Implementation
+
+Ruse, H. S. (1937). “On Whittaker’s Electromagnetic Scalar Potentials.” Quarterly Journal of Mathematics, (1), 148-160.
+
+This paper provides the rigorous mathematical framework for Whittaker’s potentials and is more suitable for computational implementation than Whittaker’s original (which was more expository).
