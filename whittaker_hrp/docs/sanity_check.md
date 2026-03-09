@@ -34,7 +34,7 @@
 | Question | Expected | Method | Status |
 |----------|----------|--------|--------|
 | Does scalar basis change form factor shape? | No (basis independent) | Phase 3 | INVESTIGATED |
-| Does ZPF gravity pass EP test in scalar basis? | No (same physics) | Phase 4 | PENDING |
+| Does ZPF gravity pass EP test in scalar basis? | No (same physics) | Phase 4 | CONFIRMED: eta≈2, scalar=vector |
 | Does scalar MOND have a derivable mu(x)? | Partial | Phase 5 | COMPUTED |
 | Can Whittaker scalars self-consistently fix mass? | Unknown | Phase 3 | INVESTIGATED |
 
@@ -45,6 +45,8 @@
 | Claim | Reason | Reference |
 |-------|--------|-----------|
 | ZPF gravity via scattering | EP violation by 14 orders | HRP paper, MICROSCOPE |
+| ZPF gravity in scalar basis | Basis change doesn't help; eta unchanged | Phase 4 |
+| ZPF gravity (neutron problem) | q=0 -> F=0; neutrons DO free-fall | Layer 2, Phase 4 |
 | Any gravity mechanism without EP symmetry | Fundamental | Eötvös experiments |
 
 ---
